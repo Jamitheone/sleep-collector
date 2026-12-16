@@ -1,0 +1,39 @@
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1530"><link rel="apple-touch-icon" href="icon-192.png"><!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Sleep Collector</title>
+<style>
+body{margin:0 auto;font:16px system-ui;background:#0e1530;color:#e8ecf5;padding:16px;max-width:430px;box-sizing:border-box}
+h1{font-size:20px;margin:0 0 12px}label{display:block;margin:8px 0}
+input,button{font:inherit;padding:10px;border-radius:8px;border:0;width:100%;box-sizing:border-box}
+button{background:#c7ccd6;color:#0e1530;font-weight:700;margin-top:8px}
+.card{background:#212945;border-radius:12px;padding:14px;margin-top:14px}
+.big{font-size:40px;font-weight:700}.dim{color:#8b93a6}
+</style>
+<h1>Sleep Collector</h1>
+<label>Date woke <input id=date type=date></label>
+<label>Bed <input id=bed type=time value="22:30"></label>
+<label>Wake <input id=wake type=time value="06:30"></label>
+<button id=go>Hatch</button>
+<div class=card id=hatch>
+  <div class=dim>Score</div><div class=big id=score>-</div>
+  <div>Streak <b id=streak>0</b> <span class=dim>(best <span id=best>0</span>)</span></div>
+  <div>Dust <b id=dust>0</b></div>
+  <div class=dim style="margin-top:10px">Creature</div>
+  <div class=big id=creature>-</div><div id=flavor class=dim></div>
+</div>
+<div class=card>Collection <b id=cnt>0</b>/12</div>
+<script>
+const $=i=>document.getElementById(i);
+$('date').value=new Date().toISOString().slice(0,10);
+let nights=[];
+$('go').onclick=async()=>{
+  nights.push({date:$('date').value,bed:$('bed').value,wake:$('wake').value});
+  const r=await (await fetch('/run',{method:'POST',body:JSON.stringify(nights)})).json();
+  const w=r.rewards[r.rewards.length-1],s=r.state;
+  $('score').textContent=w.score;$('streak').textContent=s.streak;$('best').textContent=s.best_streak;
+  $('dust').textContent=s.dust;$('creature').textContent=w.creature||'none';
+  $('flavor').textContent=w.creature?(w.new?'NEW! ':'')+r.book[w.creature][1]:'Score 60+ to hatch one.';
+  $('cnt').textContent=Object.keys(s.collection).length;
+  const d=new Date($('date').value);d.setDate(d.getDate()+1);$('date').value=d.toISOString().slice(0,10);
+};
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script>
